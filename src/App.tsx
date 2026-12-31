@@ -31,6 +31,7 @@ import { auth, db } from './lib/firebase';
 import { ensureUserProfile } from './lib/activity';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthGate } from './components/AuthGate';
+import { EducationOnboardingModal } from './components/EducationOnboardingModal';
 import { DashboardView } from './modules/DashboardView';
 import { TutorView } from './modules/TutorView';
 import { SmartNotesView } from './modules/SmartNotesView';
@@ -53,25 +54,25 @@ interface NavItem {
   label: string;
   icon: typeof LayoutDashboard;
   group: string;
-  adminOnly?: boolean;
+  educatorOnly?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'Workspace' },
   { id: 'tutor', label: 'AI Tutor', icon: MessageSquare, group: 'AI Learning' },
   { id: 'notes', label: 'Smart Notes', icon: FileText, group: 'AI Learning' },
-  { id: 'exams', label: 'Exam Prep', icon: BookOpen, group: 'AI Learning' },
+  { id: 'exams', label: 'Exam Preparation', icon: BookOpen, group: 'AI Learning' },
   { id: 'coding', label: 'Coding Academy', icon: Code2, group: 'Practice' },
   { id: 'labs', label: 'Virtual Labs', icon: FlaskConical, group: 'Practice' },
   { id: 'language', label: 'Language Lab', icon: Languages, group: 'Practice' },
   { id: 'classroom', label: 'Virtual Classroom', icon: Video, group: 'Growth' },
   { id: 'planner', label: 'Study Planner', icon: CalendarDays, group: 'Growth' },
   { id: 'career', label: 'Career Guidance', icon: Compass, group: 'Growth' },
-  { id: 'community', label: 'Study Community', icon: Users, group: 'Community' },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3, group: 'Insights' },
+  { id: 'community', label: 'Student Community', icon: Users, group: 'Community' },
+  { id: 'analytics', label: 'My Progress', icon: BarChart3, group: 'Insights' },
   { id: 'gamification', label: 'Achievements', icon: Trophy, group: 'Insights' },
   { id: 'profile', label: 'Profile', icon: Settings, group: 'Account' },
-  { id: 'admin', label: 'Admin Console', icon: Shield, group: 'Account', adminOnly: true },
+  { id: 'admin', label: 'Teacher / Admin', icon: Shield, group: 'Account', educatorOnly: true },
 ];
 
 function EduSmartShell() {
@@ -81,6 +82,8 @@ function EduSmartShell() {
   const [retryingProfile, setRetryingProfile] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [activeModule, setActiveModule] = useState<ModuleId>('dashboard');
+  const [onboardingDismissed, setOnboardingDismissed] = useState(false);
+  const [forceOnboarding, setForceOnboarding] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -214,7 +217,10 @@ function EduSmartShell() {
     return <AuthGate />;
   }
 
-  const allowedNav = NAV_ITEMS.filter((item) => !item.adminOnly || profile.role === 'admin');
+  const isEducator = profile.role === 'admin' || profile.role === 'teacher';
+  const allowedNav = NAV_ITEMS.filter((item) => !item.educatorOnly || isEducator).map((item) =>
+    item.id === 'admin' ? { ...item, label: profile.role === 'admin' ? 'Admin Console' : 'Teacher Console' } : item
+  );
   const filteredNav = searchTerm.trim()
     ? allowedNav.filter((item) => item.label.toLowerCase().includes(searchTerm.trim().toLowerCase()))
     : allowedNav;
@@ -223,6 +229,10 @@ function EduSmartShell() {
     setActiveModule(id);
     setMobileOpen(false);
   }
+
+  const showOnboarding =
+    forceOnboarding ||
+    (profile.role === 'student' && !profile.onboardingComplete && !onboardingDismissed);
 
   async function handleSignOut() {
     await signOut(auth);
@@ -401,7 +411,13 @@ function EduSmartShell() {
         </header>
 
         <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-          {activeModule === 'dashboard' && <DashboardView profile={profile} onNavigate={navigate} />}
+          {activeModule === 'dashboard' && (
+            <DashboardView
+              profile={profile}
+              onNavigate={navigate}
+              onOpenOnboarding={() => setForceOnboarding(true)}
+            />
+          )}
           {activeModule === 'tutor' && <TutorView profile={profile} />}
           {activeModule === 'notes' && <SmartNotesView profile={profile} />}
           {activeModule === 'exams' && <ExamsView profile={profile} />}
@@ -418,6 +434,21 @@ function EduSmartShell() {
           {activeModule === 'admin' && <AdminView profile={profile} />}
         </main>
       </div>
+
+      {showOnboarding && (
+        <EducationOnboardingModal
+          profile={profile}
+          onCompleted={(next) => {
+            setProfile(next);
+            setForceOnboarding(false);
+            setOnboardingDismissed(true);
+          }}
+          onDismiss={() => {
+            setForceOnboarding(false);
+            setOnboardingDismissed(true);
+          }}
+        />
+      )}
     </div>
   );
 }

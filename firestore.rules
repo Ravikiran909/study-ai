@@ -55,17 +55,27 @@ service cloud.firestore {
     function isValidEduLevel(lvl) {
       return lvl in ['school', 'college', 'engineering', 'educator'];
     }
+    function isValidEduCategory(cat) {
+      return cat in ['school_10', 'puc_11', 'puc_12', 'diploma', 'undergraduate', 'engineering'];
+    }
 
     // Validation Blueprints
     function isValidUserProfile(d) {
       return d.keys().hasAll(['uid', 'email', 'displayName', 'role', 'educationLevel', 'dailyGoalMinutes', 'points', 'streak', 'completedLessons', 'createdAt', 'updatedAt'])
-        && d.keys().hasOnly(['uid', 'email', 'displayName', 'photoUrl', 'role', 'educationLevel', 'dailyGoalMinutes', 'subjects', 'interests', 'bio', 'points', 'streak', 'lastActiveDate', 'completedLessons', 'badges', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['uid', 'email', 'displayName', 'photoUrl', 'role', 'educationLevel', 'educationCategory', 'boardOrUniversity', 'courseName', 'branch', 'academicYear', 'semester', 'onboardingComplete', 'dailyGoalMinutes', 'subjects', 'interests', 'bio', 'points', 'streak', 'lastActiveDate', 'completedLessons', 'badges', 'createdAt', 'updatedAt'])
         && isValidId(d.uid)
         && isBoundedStr(d.email, 3, 200)
         && isBoundedStr(d.displayName, 1, 100)
         && isOptStr(d, 'photoUrl', 500)
         && isValidRole(d.role)
         && isValidEduLevel(d.educationLevel)
+        && (!('educationCategory' in d) || isValidEduCategory(d.educationCategory))
+        && isOptStr(d, 'boardOrUniversity', 140)
+        && isOptStr(d, 'courseName', 140)
+        && isOptStr(d, 'branch', 140)
+        && isOptStr(d, 'academicYear', 40)
+        && isOptStr(d, 'semester', 40)
+        && (!('onboardingComplete' in d) || d.onboardingComplete is bool)
         && d.dailyGoalMinutes is number && d.dailyGoalMinutes >= 10 && d.dailyGoalMinutes <= 720
         && (!('subjects' in d) || isBoundedList(d.subjects, 20))
         && (!('interests' in d) || isBoundedList(d.interests, 20))
@@ -343,7 +353,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'educationLevel', 'dailyGoalMinutes', 'subjects', 'interests', 'bio', 'points', 'streak', 'lastActiveDate', 'completedLessons', 'badges', 'updatedAt']))
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'educationLevel', 'educationCategory', 'boardOrUniversity', 'courseName', 'branch', 'academicYear', 'semester', 'onboardingComplete', 'dailyGoalMinutes', 'subjects', 'interests', 'bio', 'points', 'streak', 'lastActiveDate', 'completedLessons', 'badges', 'updatedAt']))
           || isAdmin()
         );
       allow delete: if isValidId(userId) && isAdmin();
@@ -700,6 +710,197 @@ service cloud.firestore {
         && incoming().userId == request.auth.uid
         && incoming().createdAt == request.time;
       allow update: if false;
+      allow delete: if isValidId(progressId) && (isOwner(existing().userId) || isAdmin());
+    }
+
+    // New Validators for 10th-to-Degree Academic Platform
+    function isValidAcademicBoard(d) {
+      return d.keys().hasAll(['name', 'kind', 'region', 'description', 'isActive', 'createdBy', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['name', 'kind', 'region', 'description', 'isActive', 'createdBy', 'createdAt', 'updatedAt'])
+        && isBoundedStr(d.name, 1, 140)
+        && d.kind in ['board', 'university']
+        && isBoundedStr(d.region, 0, 80)
+        && isBoundedStr(d.description, 0, 500)
+        && d.isActive is bool
+        && isValidId(d.createdBy);
+    }
+
+    function isValidAcademicCourse(d) {
+      return d.keys().hasAll(['category', 'name', 'boardOrUniversity', 'durationYears', 'semesters', 'description', 'isActive', 'createdBy', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['category', 'name', 'branch', 'boardOrUniversity', 'durationYears', 'semesters', 'description', 'isActive', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidEduCategory(d.category)
+        && isBoundedStr(d.name, 1, 140)
+        && isOptStr(d, 'branch', 140)
+        && isBoundedStr(d.boardOrUniversity, 1, 140)
+        && d.durationYears is number && d.durationYears >= 1 && d.durationYears <= 6
+        && d.semesters is number && d.semesters >= 1 && d.semesters <= 12
+        && isBoundedStr(d.description, 0, 600)
+        && d.isActive is bool
+        && isValidId(d.createdBy);
+    }
+
+    function isValidSyllabusDoc(d) {
+      return d.keys().hasAll(['title', 'category', 'boardOrUniversity', 'courseName', 'semester', 'subjectName', 'fileName', 'extractedText', 'topicsSummary', 'isVerified', 'uploadedBy', 'uploaderName', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['title', 'category', 'boardOrUniversity', 'courseName', 'branch', 'semester', 'subjectName', 'fileName', 'extractedText', 'topicsSummary', 'isVerified', 'uploadedBy', 'uploaderName', 'createdAt', 'updatedAt'])
+        && isBoundedStr(d.title, 1, 180)
+        && isValidEduCategory(d.category)
+        && isBoundedStr(d.boardOrUniversity, 1, 140)
+        && isBoundedStr(d.courseName, 1, 140)
+        && isOptStr(d, 'branch', 140)
+        && isBoundedStr(d.semester, 1, 40)
+        && isBoundedStr(d.subjectName, 1, 120)
+        && isBoundedStr(d.fileName, 1, 200)
+        && isBoundedStr(d.extractedText, 0, 25000)
+        && isBoundedStr(d.topicsSummary, 0, 4000)
+        && d.isVerified is bool
+        && isValidId(d.uploadedBy)
+        && isBoundedStr(d.uploaderName, 1, 100);
+    }
+
+    function isValidQuestionPaper(d) {
+      return d.keys().hasAll(['title', 'category', 'boardOrUniversity', 'courseName', 'subjectName', 'semester', 'examYear', 'paperType', 'fileName', 'contentText', 'isOfficial', 'uploadedBy', 'uploaderName', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['title', 'category', 'boardOrUniversity', 'courseName', 'subjectName', 'semester', 'examYear', 'paperType', 'fileName', 'contentText', 'isOfficial', 'uploadedBy', 'uploaderName', 'createdAt', 'updatedAt'])
+        && isBoundedStr(d.title, 1, 180)
+        && isValidEduCategory(d.category)
+        && isBoundedStr(d.boardOrUniversity, 1, 140)
+        && isBoundedStr(d.courseName, 1, 140)
+        && isBoundedStr(d.subjectName, 1, 120)
+        && isBoundedStr(d.semester, 1, 40)
+        && isBoundedStr(d.examYear, 1, 20)
+        && d.paperType in ['previous_year', 'model_official', 'verified_practice']
+        && isBoundedStr(d.fileName, 1, 200)
+        && isBoundedStr(d.contentText, 0, 25000)
+        && d.isOfficial is bool
+        && isValidId(d.uploadedBy)
+        && isBoundedStr(d.uploaderName, 1, 100);
+    }
+
+    function isValidAssignment(d) {
+      return d.keys().hasAll(['title', 'description', 'category', 'subjectName', 'semester', 'dueDate', 'maxMarks', 'createdBy', 'creatorName', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['title', 'description', 'category', 'subjectName', 'semester', 'dueDate', 'maxMarks', 'createdBy', 'creatorName', 'createdAt', 'updatedAt'])
+        && isBoundedStr(d.title, 1, 160)
+        && isBoundedStr(d.description, 1, 2000)
+        && isValidEduCategory(d.category)
+        && isBoundedStr(d.subjectName, 1, 120)
+        && isBoundedStr(d.semester, 1, 40)
+        && isBoundedStr(d.dueDate, 4, 20)
+        && d.maxMarks is number && d.maxMarks >= 1 && d.maxMarks <= 1000
+        && isValidId(d.createdBy)
+        && isBoundedStr(d.creatorName, 1, 100);
+    }
+
+    function isValidTopicProgress(d) {
+      return d.keys().hasAll(['userId', 'subjectName', 'chapterId', 'chapterTitle', 'status', 'updatedAt'])
+        && d.keys().hasOnly(['userId', 'subjectName', 'chapterId', 'chapterTitle', 'status', 'completedAt', 'updatedAt'])
+        && isValidId(d.userId)
+        && isBoundedStr(d.subjectName, 1, 120)
+        && isBoundedStr(d.chapterId, 1, 80)
+        && isBoundedStr(d.chapterTitle, 1, 180)
+        && d.status in ['in_progress', 'completed']
+        && isOptStr(d, 'completedAt', 40);
+    }
+
+    // 21. Academic Boards & Universities
+    match /academicBoards/{boardId} {
+      allow get: if isValidId(boardId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(boardId)
+        && isValidAcademicBoard(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(boardId)
+        && isValidAcademicBoard(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(boardId) && isAdmin();
+    }
+
+    // 22. Academic Courses & Branches
+    match /academicCourses/{courseId} {
+      allow get: if isValidId(courseId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isEducator() && isValidId(courseId)
+        && isValidAcademicCourse(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEducator() && isValidId(courseId)
+        && isValidAcademicCourse(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(courseId) && isAdmin();
+    }
+
+    // 23. Verified Syllabus Documents
+    match /syllabusDocuments/{docId} {
+      allow get: if isValidId(docId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isEducator() && isValidId(docId)
+        && isValidSyllabusDoc(incoming())
+        && incoming().uploadedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEducator() && isValidId(docId)
+        && isValidSyllabusDoc(incoming())
+        && incoming().uploadedBy == existing().uploadedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(docId) && (isAdmin() || (isEducator() && existing().uploadedBy == request.auth.uid));
+    }
+
+    // 24. Official / Verified Question Papers
+    match /questionPapers/{paperId} {
+      allow get: if isValidId(paperId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isEducator() && isValidId(paperId)
+        && isValidQuestionPaper(incoming())
+        && incoming().uploadedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEducator() && isValidId(paperId)
+        && isValidQuestionPaper(incoming())
+        && incoming().uploadedBy == existing().uploadedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(paperId) && (isAdmin() || (isEducator() && existing().uploadedBy == request.auth.uid));
+    }
+
+    // 25. Teacher Assignments
+    match /assignments/{assignmentId} {
+      allow get: if isValidId(assignmentId) && isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isEducator() && isValidId(assignmentId)
+        && isValidAssignment(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEducator() && isValidId(assignmentId)
+        && isValidAssignment(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(assignmentId) && (isAdmin() || (isEducator() && existing().createdBy == request.auth.uid));
+    }
+
+    // 26. Per-Student Chapter / Topic Progress
+    match /topicProgress/{progressId} {
+      allow get: if isValidId(progressId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(progressId)
+        && isValidTopicProgress(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(progressId)
+        && isValidTopicProgress(incoming())
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(existing().userId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedAt', 'chapterTitle', 'updatedAt']))
+          || isAdmin()
+        );
       allow delete: if isValidId(progressId) && (isOwner(existing().userId) || isAdmin());
     }
   }

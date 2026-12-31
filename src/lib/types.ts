@@ -1,5 +1,12 @@
 export type UserRole = 'student' | 'teacher' | 'admin';
 export type EducationLevel = 'school' | 'college' | 'engineering' | 'educator';
+export type EducationCategory =
+  | 'school_10'
+  | 'puc_11'
+  | 'puc_12'
+  | 'diploma'
+  | 'undergraduate'
+  | 'engineering';
 
 export type ModuleId =
   | 'dashboard'
@@ -25,6 +32,13 @@ export interface UserProfile {
   photoUrl?: string;
   role: UserRole;
   educationLevel: EducationLevel;
+  educationCategory?: EducationCategory;
+  boardOrUniversity?: string;
+  courseName?: string;
+  branch?: string;
+  academicYear?: string;
+  semester?: string;
+  onboardingComplete?: boolean;
   dailyGoalMinutes: number;
   subjects?: string[];
   interests?: string[];
@@ -348,4 +362,102 @@ export interface LanguageProgress {
   scorePercent: number;
   exerciseTitle: string;
   createdAt?: { toDate?: () => Date } | Date;
+}
+
+export interface AcademicBoard {
+  id: string;
+  name: string;
+  kind: 'board' | 'university';
+  region: string;
+  description: string;
+  isActive: boolean;
+  createdBy: string;
+  createdAt?: { toDate?: () => Date } | Date;
+  updatedAt?: { toDate?: () => Date } | Date;
+}
+
+export interface AcademicCourse {
+  id: string;
+  category: EducationCategory;
+  name: string;
+  branch?: string;
+  boardOrUniversity: string;
+  durationYears: number;
+  semesters: number;
+  description: string;
+  isActive: boolean;
+  createdBy: string;
+  createdAt?: { toDate?: () => Date } | Date;
+  updatedAt?: { toDate?: () => Date } | Date;
+}
+
+export interface SyllabusDocument {
+  id: string;
+  title: string;
+  category: EducationCategory;
+  boardOrUniversity: string;
+  courseName: string;
+  branch?: string;
+  semester: string;
+  subjectName: string;
+  fileName: string;
+  extractedText: string;
+  topicsSummary: string;
+  isVerified: boolean;
+  uploadedBy: string;
+  uploaderName: string;
+  createdAt?: { toDate?: () => Date } | Date;
+  updatedAt?: { toDate?: () => Date } | Date;
+}
+
+export interface QuestionPaper {
+  id: string;
+  title: string;
+  category: EducationCategory;
+  boardOrUniversity: string;
+  courseName: string;
+  subjectName: string;
+  semester: string;
+  examYear: string;
+  paperType: 'previous_year' | 'model_official' | 'verified_practice';
+  fileName: string;
+  contentText: string;
+  isOfficial: boolean;
+  uploadedBy: string;
+  uploaderName: string;
+  createdAt?: { toDate?: () => Date } | Date;
+  updatedAt?: { toDate?: () => Date } | Date;
+}
+
+export interface ClassAssignment {
+  id: string;
+  title: string;
+  description: string;
+  category: EducationCategory;
+  subjectName: string;
+  semester: string;
+  dueDate: string;
+  maxMarks: number;
+  createdBy: string;
+  creatorName: string;
+  createdAt?: { toDate?: () => Date } | Date;
+  updatedAt?: { toDate?: () => Date } | Date;
+}
+
+export interface TopicProgress {
+  id: string;
+  userId: string;
+  subjectName: string;
+  chapterId: string;
+  chapterTitle: string;
+  status: 'in_progress' | 'completed';
+  completedAt?: string;
+  updatedAt?: { toDate?: () => Date } | Date;
+}
+
+export interface SubjectiveQuestion {
+  question: string;
+  marks: number;
+  modelAnswer: string;
+  keyPoints: string[];
 }

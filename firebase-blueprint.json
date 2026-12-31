@@ -11,6 +11,13 @@
         "photoUrl": { "type": "string", "maxLength": 500 },
         "role": { "type": "string", "enum": ["student", "teacher", "admin"] },
         "educationLevel": { "type": "string", "enum": ["school", "college", "engineering", "educator"] },
+        "educationCategory": { "type": "string", "enum": ["school_10", "puc_11", "puc_12", "diploma", "undergraduate", "engineering"] },
+        "boardOrUniversity": { "type": "string", "maxLength": 140 },
+        "courseName": { "type": "string", "maxLength": 140 },
+        "branch": { "type": "string", "maxLength": 140 },
+        "academicYear": { "type": "string", "maxLength": 40 },
+        "semester": { "type": "string", "maxLength": 40 },
+        "onboardingComplete": { "type": "boolean" },
         "dailyGoalMinutes": { "type": "number" },
         "subjects": { "type": "array" },
         "interests": { "type": "array" },
@@ -365,6 +372,121 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "category", "nativeLanguage", "scorePercent", "exerciseTitle", "createdAt"]
+    },
+    "AcademicBoard": {
+      "title": "AcademicBoard",
+      "description": "Configurable education board or university managed by administrators.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "kind": { "type": "string", "enum": ["board", "university"] },
+        "region": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "kind", "region", "description", "isActive", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AcademicCourse": {
+      "title": "AcademicCourse",
+      "description": "Configurable course or engineering branch added by administrators or educators.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["school_10", "puc_11", "puc_12", "diploma", "undergraduate", "engineering"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "branch": { "type": "string", "maxLength": 140 },
+        "boardOrUniversity": { "type": "string", "maxLength": 140 },
+        "durationYears": { "type": "number" },
+        "semesters": { "type": "number" },
+        "description": { "type": "string", "maxLength": 600 },
+        "isActive": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "name", "boardOrUniversity", "durationYears", "semesters", "description", "isActive", "createdBy", "createdAt", "updatedAt"]
+    },
+    "SyllabusDocument": {
+      "title": "SyllabusDocument",
+      "description": "Verified syllabus document uploaded by teachers or administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "category": { "type": "string", "enum": ["school_10", "puc_11", "puc_12", "diploma", "undergraduate", "engineering"] },
+        "boardOrUniversity": { "type": "string", "maxLength": 140 },
+        "courseName": { "type": "string", "maxLength": 140 },
+        "branch": { "type": "string", "maxLength": 140 },
+        "semester": { "type": "string", "maxLength": 40 },
+        "subjectName": { "type": "string", "maxLength": 120 },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "extractedText": { "type": "string", "maxLength": 25000 },
+        "topicsSummary": { "type": "string", "maxLength": 4000 },
+        "isVerified": { "type": "boolean" },
+        "uploadedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uploaderName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "boardOrUniversity", "courseName", "semester", "subjectName", "fileName", "extractedText", "topicsSummary", "isVerified", "uploadedBy", "uploaderName", "createdAt", "updatedAt"]
+    },
+    "QuestionPaper": {
+      "title": "QuestionPaper",
+      "description": "Official or verified previous-year question paper uploaded by teachers or administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "category": { "type": "string", "enum": ["school_10", "puc_11", "puc_12", "diploma", "undergraduate", "engineering"] },
+        "boardOrUniversity": { "type": "string", "maxLength": 140 },
+        "courseName": { "type": "string", "maxLength": 140 },
+        "subjectName": { "type": "string", "maxLength": 120 },
+        "semester": { "type": "string", "maxLength": 40 },
+        "examYear": { "type": "string", "maxLength": 20 },
+        "paperType": { "type": "string", "enum": ["previous_year", "model_official", "verified_practice"] },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "contentText": { "type": "string", "maxLength": 25000 },
+        "isOfficial": { "type": "boolean" },
+        "uploadedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uploaderName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "boardOrUniversity", "courseName", "subjectName", "semester", "examYear", "paperType", "fileName", "contentText", "isOfficial", "uploadedBy", "uploaderName", "createdAt", "updatedAt"]
+    },
+    "ClassAssignment": {
+      "title": "ClassAssignment",
+      "description": "Teacher-published class assignment visible to students.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["school_10", "puc_11", "puc_12", "diploma", "undergraduate", "engineering"] },
+        "subjectName": { "type": "string", "maxLength": 120 },
+        "semester": { "type": "string", "maxLength": 40 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "maxMarks": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "creatorName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category", "subjectName", "semester", "dueDate", "maxMarks", "createdBy", "creatorName", "createdAt", "updatedAt"]
+    },
+    "TopicProgress": {
+      "title": "TopicProgress",
+      "description": "Per-student chapter completion progress across curriculum subjects.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subjectName": { "type": "string", "maxLength": 120 },
+        "chapterId": { "type": "string", "maxLength": 80 },
+        "chapterTitle": { "type": "string", "maxLength": 180 },
+        "status": { "type": "string", "enum": ["in_progress", "completed"] },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subjectName", "chapterId", "chapterTitle", "status", "updatedAt"]
     }
   },
   "firestore": {
@@ -455,6 +577,30 @@
     "/languageProgress/{progressId}": {
       "schema": { "$ref": "#/entities/LanguageProgress" },
       "description": "Language learning exercise results."
+    },
+    "/academicBoards/{boardId}": {
+      "schema": { "$ref": "#/entities/AcademicBoard" },
+      "description": "Configurable education boards and universities."
+    },
+    "/academicCourses/{courseId}": {
+      "schema": { "$ref": "#/entities/AcademicCourse" },
+      "description": "Configurable courses and engineering branches."
+    },
+    "/syllabusDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/SyllabusDocument" },
+      "description": "Verified syllabus documents uploaded by educators and admins."
+    },
+    "/questionPapers/{paperId}": {
+      "schema": { "$ref": "#/entities/QuestionPaper" },
+      "description": "Official and previous-year question papers."
+    },
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/ClassAssignment" },
+      "description": "Teacher-published assignments."
+    },
+    "/topicProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/TopicProgress" },
+      "description": "Student chapter completion progress."
     }
   }
 }

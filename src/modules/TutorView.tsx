@@ -20,16 +20,21 @@ import {
   Cpu,
   Download,
   FileText,
+  Headphones,
   History,
   Loader2,
   MessageSquare,
+  Mic,
   Paperclip,
   Plus,
   RefreshCw,
   Send,
   Sparkles,
+  Square,
   Trash2,
   Upload,
+  Volume2,
+  VolumeX,
   Wrench,
   X,
   XCircle,
@@ -38,6 +43,7 @@ import { apiFetch, auth, db, handleFirestoreError, OperationType } from '../lib/
 import { LANGUAGES_LIST } from '../lib/catalog';
 import { recordLearningActivity } from '../lib/activity';
 import { MarkdownView } from '../components/MarkdownView';
+import { TutorVoiceAgent, type TutorVoiceName } from '../components/TutorVoiceAgent';
 import type {
   ActiveTutorDocument,
   AiUsageStats,
@@ -179,9 +185,48 @@ export function TutorView({ profile }: { profile: UserProfile }) {
   const [savedIdxSet, setSavedIdxSet] = useState<Record<number, boolean>>({});
   const [previewSaved, setPreviewSaved] = useState<SavedAnswer | null>(null);
 
+  // Voice Agent, Read Aloud (TTS), and Mic Dictation (STT) state
+  const [voiceAgentOpen, setVoiceAgentOpen] = useState(false);
+  const [selectedVoice, setSelectedVoice] = useState<TutorVoiceName>('Zephyr');
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const [loadingTtsIdx, setLoadingTtsIdx] = useState<number | null>(null);
+  const [dictating, setDictating] = useState(false);
+  const [transcribingMic, setTranscribingMic] = useState(false);
+
   const endRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const messagesRef = useRef<TutorMessage[]>(messages);
+  messagesRef.current = messages;
+  const ttsAudioRef = useRef<HTMLAudioElement | null>(null);
+  const ttsUrlRef = useRef<string | null>(null);
+  const dictateRecorderRef = useRef<MediaRecorder | null>(null);
+  const dictateStreamRef = useRef<MediaStream | null>(null);
+  const dictateChunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    return () => {
+      if (ttsAudioRef.current) {
+        ttsAudioRef.current.pause();
+        ttsAudioRef.current = null;
+      }
+      if (ttsUrlRef.current) {
+        URL.revokeObjectURL(ttsUrlRef.current);
+        ttsUrlRef.current = null;
+      }
+      if (dictateRecorderRef.current && dictateRecorderRef.current.state !== 'inactive') {
+        try {
+          dictateRecorderRef.current.stop();
+        } catch {
+          // Ignore stop errors on unmount
+        }
+      }
+      if (dictateStreamRef.current) {
+        dictateStreamRef.current.getTracks().forEach((t) => t.stop());
+        dictateStreamRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -360,8 +405,12 @@ export function TutorView({ profile }: { profile: UserProfile }) {
     }
   }
 
-  async function sendPrompt(promptText: string, baseMessages: TutorMessage[]) {
-    if (!promptText || sending) return;
+  async function sendPrompt(
+    promptText: string,
+    baseMessages: TutorMessage[],
+    options?: { voiceMode?: boolean }
+  ): Promise<{ reply: string; modelName: string } | null> {
+    if (!promptText || sending) return null;
     setError('');
     setPreviewSaved(null);
 
@@ -395,6 +444,7 @@ export function TutorView({ profile }: { profile: UserProfile }) {
           language,
           modelId: selectedModelId,
           learningTool: activeTool,
+          voiceMode: Boolean(options?.voiceMode),
           document: attachedDoc
             ? {
                 fileName: attachedDoc.fileName.slice(0, 200),
@@ -506,11 +556,137 @@ export function TutorView({ profile }: { profile: UserProfile }) {
         durationMinutes: responseLength === 'detailed' || responseLength === 'expert' ? 8 : 5,
         pointsEarned: responseLength === 'detailed' || responseLength === 'expert' ? 8 : 5,
       });
+
+      return { reply: res.reply, modelName: res.modelName };
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not reach AI Tutor.');
+      return null;
     } finally {
       setSending(false);
     }
+  }
+
+  function stopTtsPlayback() {
+    if (ttsAudioRef.current) {
+      ttsAudioRef.current.onended = null;
+      ttsAudioRef.current.onerror = null;
+      ttsAudioRef.current.pause();
+      ttsAudioRef.current = null;
+    }
+    if (ttsUrlRef.current) {
+      URL.revokeObjectURL(ttsUrlRef.current);
+      ttsUrlRef.current = null;
+    }
+    setSpeakingIdx(null);
+  }
+
+  async function handleToggleSpeakMessage(idx: number, content: string) {
+    if (speakingIdx === idx) {
+      stopTtsPlayback();
+      return;
+    }
+    stopTtsPlayback();
+    setLoadingTtsIdx(idx);
+    setError('');
+    try {
+      const res = await apiFetch<{ audioBase64: string; mimeType: string }>('/api/ai/tts', {
+        method: 'POST',
+        body: JSON.stringify({
+          text: content.slice(0, 3500),
+          voice: selectedVoice,
+          language,
+        }),
+      });
+      const binary = atob(res.audioBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([bytes], { type: res.mimeType || 'audio/wav' }));
+      ttsUrlRef.current = url;
+      const audio = new Audio(url);
+      ttsAudioRef.current = audio;
+      setSpeakingIdx(idx);
+      audio.onended = () => stopTtsPlayback();
+      audio.onerror = () => {
+        stopTtsPlayback();
+        setError('Could not play spoken audio in this browser.');
+      };
+      await audio.play();
+    } catch (err) {
+      stopTtsPlayback();
+      setError(err instanceof Error ? err.message : 'Could not generate spoken audio.');
+    } finally {
+      setLoadingTtsIdx(null);
+    }
+  }
+
+  async function handleToggleDictation() {
+    if (dictating) {
+      if (dictateRecorderRef.current && dictateRecorderRef.current.state === 'recording') {
+        dictateRecorderRef.current.stop();
+      }
+      return;
+    }
+    if (transcribingMic) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setError('Microphone dictation is not supported in this browser.');
+      return;
+    }
+    setError('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      dictateStreamRef.current = stream;
+      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/wav'].find(
+        (m) => MediaRecorder.isTypeSupported(m)
+      );
+      const recorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
+      dictateRecorderRef.current = recorder;
+      dictateChunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) dictateChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        const mime = recorder.mimeType || preferred || 'audio/webm';
+        const blob = new Blob(dictateChunksRef.current, { type: mime });
+        dictateChunksRef.current = [];
+        dictateRecorderRef.current = null;
+        if (dictateStreamRef.current) {
+          dictateStreamRef.current.getTracks().forEach((t) => t.stop());
+          dictateStreamRef.current = null;
+        }
+        setDictating(false);
+        if (blob.size < 400) {
+          setError('Recording was too short. Please try speaking again.');
+          return;
+        }
+        setTranscribingMic(true);
+        try {
+          const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : 'webm';
+          const formData = new FormData();
+          formData.append('audio', blob, `dictation.${ext}`);
+          const res = await apiFetch<{ transcript: string }>('/api/ai/transcribe', {
+            method: 'POST',
+            body: formData,
+          });
+          if (res.transcript?.trim()) {
+            setInput((prev) => (prev.trim() ? `${prev.trim()} ${res.transcript.trim()}` : res.transcript.trim()));
+            textareaRef.current?.focus();
+          }
+        } catch (err) {
+          setError(err instanceof Error ? err.message : 'Could not transcribe voice input.');
+        } finally {
+          setTranscribingMic(false);
+        }
+      };
+      recorder.start(250);
+      setDictating(true);
+    } catch {
+      setError('Microphone permission was denied. Allow mic access to use voice dictation.');
+      setDictating(false);
+    }
+  }
+
+  async function handleVoiceMessage(transcript: string): Promise<{ reply: string; modelName?: string } | null> {
+    return sendPrompt(transcript, messagesRef.current, { voiceMode: true });
   }
 
   async function handleSend(e?: React.FormEvent) {
@@ -634,6 +810,17 @@ export function TutorView({ profile }: { profile: UserProfile }) {
             onChange={handleFileUpload}
             className="hidden"
           />
+          <button
+            type="button"
+            onClick={() => {
+              stopTtsPlayback();
+              setVoiceAgentOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-xs font-semibold text-blue-700 dark:text-blue-300 whitespace-nowrap"
+          >
+            <Headphones className="w-3.5 h-3.5" />
+            Voice Agent
+          </button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
@@ -1182,6 +1369,25 @@ export function TutorView({ profile }: { profile: UserProfile }) {
                         <div className="flex flex-wrap items-center gap-1 px-1">
                           <button
                             type="button"
+                            onClick={() => handleToggleSpeakMessage(idx, m.content)}
+                            disabled={loadingTtsIdx !== null && loadingTtsIdx !== idx}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                              speakingIdx === idx
+                                ? 'bg-violet-100 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300'
+                                : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-100'
+                            } disabled:opacity-40`}
+                          >
+                            {loadingTtsIdx === idx ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : speakingIdx === idx ? (
+                              <VolumeX className="w-3 h-3" />
+                            ) : (
+                              <Volume2 className="w-3 h-3" />
+                            )}
+                            {loadingTtsIdx === idx ? 'Loading...' : speakingIdx === idx ? 'Stop' : 'Listen'}
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => handleCopyMessage(idx, m.content)}
                             className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-slate-100"
                           >
@@ -1276,6 +1482,26 @@ export function TutorView({ profile }: { profile: UserProfile }) {
                 >
                   {uploadingDoc ? <Loader2 className="w-4 h-4 animate-spin" /> : <Paperclip className="w-4 h-4" />}
                 </button>
+                <button
+                  type="button"
+                  onClick={handleToggleDictation}
+                  disabled={transcribingMic}
+                  title={dictating ? 'Stop voice dictation' : 'Dictate question with microphone'}
+                  aria-label={dictating ? 'Stop dictation' : 'Start voice dictation'}
+                  className={`h-10 w-10 rounded-lg border flex items-center justify-center shrink-0 transition-colors disabled:opacity-50 ${
+                    dictating
+                      ? 'border-rose-400 bg-rose-500 text-white animate-pulse'
+                      : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {transcribingMic ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : dictating ? (
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                  ) : (
+                    <Mic className="w-4 h-4" />
+                  )}
+                </button>
                 <textarea
                   ref={textareaRef}
                   rows={1}
@@ -1309,6 +1535,16 @@ export function TutorView({ profile }: { profile: UserProfile }) {
           )}
         </section>
       </div>
+
+      <TutorVoiceAgent
+        open={voiceAgentOpen}
+        onClose={() => setVoiceAgentOpen(false)}
+        subject={subject}
+        language={language}
+        voice={selectedVoice}
+        onVoiceChange={setSelectedVoice}
+        onSendVoiceMessage={handleVoiceMessage}
+      />
     </div>
   );
 }
