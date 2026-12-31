@@ -1,0 +1,460 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile with PII and learning preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["student", "teacher", "admin"] },
+        "educationLevel": { "type": "string", "enum": ["school", "college", "engineering", "educator"] },
+        "dailyGoalMinutes": { "type": "number" },
+        "subjects": { "type": "array" },
+        "interests": { "type": "array" },
+        "bio": { "type": "string", "maxLength": 500 },
+        "points": { "type": "number" },
+        "streak": { "type": "number" },
+        "lastActiveDate": { "type": "string", "maxLength": 20 },
+        "completedLessons": { "type": "number" },
+        "badges": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "educationLevel", "dailyGoalMinutes", "points", "streak", "completedLessons", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII public profile used for community authorship and leaderboards.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "educationLevel": { "type": "string", "enum": ["school", "college", "engineering", "educator"] },
+        "role": { "type": "string", "enum": ["student", "teacher", "admin"] },
+        "points": { "type": "number" },
+        "streak": { "type": "number" },
+        "completedLessons": { "type": "number" },
+        "badgeCount": { "type": "number" },
+        "isPublic": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "educationLevel", "role", "points", "streak", "completedLessons", "badgeCount", "isPublic", "updatedAt"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Academic subject managed by educators and administrators.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "code": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "category": { "type": "string", "maxLength": 60 },
+        "level": { "type": "string", "enum": ["school", "college", "engineering", "all"] },
+        "description": { "type": "string", "maxLength": 600 },
+        "isActive": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "category", "level", "description", "isActive", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Virtual classroom course with legitimate educational video/resource URLs.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subjectName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 80 },
+        "level": { "type": "string", "enum": ["school", "college", "engineering", "all"] },
+        "instructorName": { "type": "string", "maxLength": 100 },
+        "instructorBio": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "resourceUrl": { "type": "string", "maxLength": 500 },
+        "imageKey": { "type": "string", "maxLength": 60 },
+        "lessonCount": { "type": "number" },
+        "durationMinutes": { "type": "number" },
+        "isPublished": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subjectName", "category", "level", "instructorName", "description", "lessonCount", "durationMinutes", "isPublished", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Enrollment": {
+      "title": "Enrollment",
+      "description": "Student enrollment and course completion progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseTitle": { "type": "string", "maxLength": 160 },
+        "subjectName": { "type": "string", "maxLength": 100 },
+        "progressPercent": { "type": "number" },
+        "completedLessons": { "type": "number" },
+        "totalLessons": { "type": "number" },
+        "status": { "type": "string", "enum": ["enrolled", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "courseId", "courseTitle", "subjectName", "progressPercent", "completedLessons", "totalLessons", "status", "createdAt", "updatedAt"]
+    },
+    "TutorSession": {
+      "title": "TutorSession",
+      "description": "Saved multi-model AI Personal Tutor conversation history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "educationLevel": { "type": "string", "maxLength": 40 },
+        "knowledgeLevel": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "responseLength": { "type": "string", "enum": ["quick", "standard", "detailed", "expert"] },
+        "language": { "type": "string", "maxLength": 40 },
+        "provider": { "type": "string", "maxLength": 40 },
+        "modelId": { "type": "string", "maxLength": 100 },
+        "modelName": { "type": "string", "maxLength": 120 },
+        "attachedDocName": { "type": "string", "maxLength": 200 },
+        "messageCount": { "type": "number" },
+        "lastMessage": { "type": "string", "maxLength": 600 },
+        "messages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "educationLevel", "language", "messageCount", "messages", "createdAt", "updatedAt"]
+    },
+    "SavedAnswer": {
+      "title": "SavedAnswer",
+      "description": "Bookmarked AI Tutor answer saved by a student for future revision.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "provider": { "type": "string", "maxLength": 40 },
+        "modelName": { "type": "string", "maxLength": 120 },
+        "responseLength": { "type": "string", "enum": ["quick", "standard", "detailed", "expert"] },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 30000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "provider", "modelName", "responseLength", "prompt", "content", "createdAt"]
+    },
+    "TutorDocument": {
+      "title": "TutorDocument",
+      "description": "Metadata for uploaded PDF, DOCX, or TXT files used in AI Tutor document Q&A.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "fileType": { "type": "string", "enum": ["pdf", "docx", "txt"] },
+        "wordCount": { "type": "number" },
+        "pageCount": { "type": "number" },
+        "chunkCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fileName", "fileType", "wordCount", "pageCount", "chunkCount", "createdAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Saved Smart Notes AI study guide generated from real PDF or text input.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "sourceFileName": { "type": "string", "maxLength": 200 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 8000 },
+        "revisionNotes": { "type": "string", "maxLength": 10000 },
+        "definitions": { "type": "array" },
+        "flashcards": { "type": "array" },
+        "importantQuestions": { "type": "array" },
+        "wordCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "sourceFileName", "subject", "summary", "revisionNotes", "definitions", "flashcards", "importantQuestions", "wordCount", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Evaluated quiz or timed mock exam attempt.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "subject": { "type": "string", "maxLength": 80 },
+        "topic": { "type": "string", "maxLength": 120 },
+        "difficulty": { "type": "string", "enum": ["beginner", "intermediate", "advanced"] },
+        "mode": { "type": "string", "enum": ["practice", "timed_mock", "coding_quiz", "language_quiz"] },
+        "totalQuestions": { "type": "number" },
+        "correctAnswers": { "type": "number" },
+        "scorePercent": { "type": "number" },
+        "durationSeconds": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "subject", "topic", "difficulty", "mode", "totalQuestions", "correctAnswers", "scorePercent", "durationSeconds", "createdAt"]
+    },
+    "CodingProgress": {
+      "title": "CodingProgress",
+      "description": "Student progress and saved workspace code per programming language.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "language": { "type": "string", "enum": ["c", "cpp", "java", "python", "javascript", "html", "css", "sql"] },
+        "savedCode": { "type": "string", "maxLength": 15000 },
+        "completedChallenges": { "type": "array" },
+        "quizzesPassed": { "type": "number" },
+        "lastTopic": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "savedCode", "completedChallenges", "quizzesPassed", "lastTopic", "createdAt", "updatedAt"]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "Study Planner task or scheduled study block.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "dueDate": { "type": "string", "maxLength": 20 },
+        "startTime": { "type": "string", "maxLength": 10 },
+        "durationMinutes": { "type": "number" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "status": { "type": "string", "enum": ["pending", "in_progress", "completed"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subject", "dueDate", "durationMinutes", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "CareerAssessment": {
+      "title": "CareerAssessment",
+      "description": "Saved Career Guidance AI assessment and learning roadmap.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetRole": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "educationLevel": { "type": "string", "maxLength": 40 },
+        "interests": { "type": "array" },
+        "currentSkills": { "type": "array" },
+        "roadmapMarkdown": { "type": "string", "maxLength": 16000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetRole", "educationLevel", "interests", "currentSkills", "roadmapMarkdown", "createdAt", "updatedAt"]
+    },
+    "StudyGroup": {
+      "title": "StudyGroup",
+      "description": "Subject-based study group in the Study Community.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 600 },
+        "isPrivate": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "creatorName": { "type": "string", "maxLength": 100 },
+        "memberCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "subject", "description", "isPrivate", "createdBy", "creatorName", "memberCount", "createdAt", "updatedAt"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Membership record linking a user to a study group.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "userId", "displayName", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Academic question, note share, or coding discussion post.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string", "maxLength": 128 },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "postType": { "type": "string", "enum": ["question", "note", "coding", "resource"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "resourceUrl": { "type": "string", "maxLength": 500 },
+        "likeCount": { "type": "number" },
+        "commentCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "flagged", "removed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "subject", "postType", "title", "content", "likeCount", "commentCount", "status", "createdAt", "updatedAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Reply comment on a community post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "content", "createdAt"]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Per-user like record for a community post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "userId", "createdAt"]
+    },
+    "ContentReport": {
+      "title": "ContentReport",
+      "description": "Moderation report for inappropriate community content.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postTitle": { "type": "string", "maxLength": 180 },
+        "reporterId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "status": { "type": "string", "enum": ["open", "reviewed", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "postTitle", "reporterId", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "LearningActivity": {
+      "title": "LearningActivity",
+      "description": "Logged student learning activity powering analytics and gamification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "module": { "type": "string", "maxLength": 60 },
+        "action": { "type": "string", "maxLength": 160 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "durationMinutes": { "type": "number" },
+        "pointsEarned": { "type": "number" },
+        "scorePercent": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "module", "action", "subject", "durationMinutes", "pointsEarned", "createdAt"]
+    },
+    "LanguageProgress": {
+      "title": "LanguageProgress",
+      "description": "Saved Language Learning exercise record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["grammar", "vocabulary", "sentences", "reading", "writing"] },
+        "nativeLanguage": { "type": "string", "maxLength": 40 },
+        "scorePercent": { "type": "number" },
+        "exerciseTitle": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "category", "nativeLanguage", "scorePercent", "exerciseTitle", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles with PII restricted to owner and admin."
+    },
+    "/publicProfiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public non-PII profiles for community leaderboard."
+    },
+    "/admins/{userId}": {
+      "schema": "string",
+      "description": "Admin role grant documents."
+    },
+    "/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/Subject" },
+      "description": "Academic subject catalog."
+    },
+    "/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Virtual classroom courses."
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": { "$ref": "#/entities/Enrollment" },
+      "description": "Student enrollments and course progress."
+    },
+    "/tutorSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/TutorSession" },
+      "description": "Saved AI tutor conversations."
+    },
+    "/savedAnswers/{answerId}": {
+      "schema": { "$ref": "#/entities/SavedAnswer" },
+      "description": "Bookmarked AI Tutor explanations saved by students."
+    },
+    "/tutorDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/TutorDocument" },
+      "description": "Uploaded document metadata for AI Tutor document learning."
+    },
+    "/studyNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Saved Smart Notes AI study materials."
+    },
+    "/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Exam preparation attempts and scores."
+    },
+    "/codingProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/CodingProgress" },
+      "description": "Coding Academy progress per language."
+    },
+    "/studyTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "Study planner tasks and schedule blocks."
+    },
+    "/careerAssessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/CareerAssessment" },
+      "description": "Saved Career Guidance assessments and roadmaps."
+    },
+    "/studyGroups/{groupId}": {
+      "schema": { "$ref": "#/entities/StudyGroup" },
+      "description": "Subject-based study groups."
+    },
+    "/groupMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/GroupMember" },
+      "description": "Group membership documents."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Study community discussions, questions, and shared notes."
+    },
+    "/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Comments on community posts."
+    },
+    "/postLikes/{likeId}": {
+      "schema": { "$ref": "#/entities/PostLike" },
+      "description": "User likes on community posts."
+    },
+    "/contentReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ContentReport" },
+      "description": "Moderation reports for inappropriate content."
+    },
+    "/learningActivity/{activityId}": {
+      "schema": { "$ref": "#/entities/LearningActivity" },
+      "description": "Unified learning activity events."
+    },
+    "/languageProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/LanguageProgress" },
+      "description": "Language learning exercise results."
+    }
+  }
+}

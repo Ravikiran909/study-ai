@@ -1,0 +1,209 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-[#F8FAFC] text-[#0F172A] antialiased transition-colors duration-200;
+  }
+
+  html.dark body {
+    @apply bg-[#0B1120] text-[#F1F5F9];
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* Prose styling for AI tutor markdown without typography plugin */
+.edu-markdown p {
+  margin-bottom: 0.75rem;
+  line-height: 1.7;
+}
+.edu-markdown p:last-child {
+  margin-bottom: 0;
+}
+.edu-markdown h1,
+.edu-markdown h2,
+.edu-markdown h3,
+.edu-markdown h4 {
+  font-weight: 600;
+  color: #0f172a;
+  margin-top: 1.15rem;
+  margin-bottom: 0.5rem;
+}
+.dark .edu-markdown h1,
+.dark .edu-markdown h2,
+.dark .edu-markdown h3,
+.dark .edu-markdown h4 {
+  color: #f8fafc;
+}
+.edu-markdown h1 { font-size: 1.2rem; }
+.edu-markdown h2 { font-size: 1.075rem; }
+.edu-markdown h3 { font-size: 0.96rem; }
+.edu-markdown h4 { font-size: 0.9rem; }
+.edu-markdown ul,
+.edu-markdown ol {
+  margin-left: 1.35rem;
+  margin-bottom: 0.8rem;
+}
+.edu-markdown ul { list-style-type: disc; }
+.edu-markdown ol { list-style-type: decimal; }
+.edu-markdown li {
+  margin-bottom: 0.3rem;
+  line-height: 1.65;
+}
+.edu-markdown strong {
+  font-weight: 600;
+  color: #0f172a;
+}
+.dark .edu-markdown strong {
+  color: #f8fafc;
+}
+.edu-markdown code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  background-color: #eef2ff;
+  color: #3730a3;
+  padding: 0.12rem 0.36rem;
+  border-radius: 0.25rem;
+}
+.dark .edu-markdown code {
+  background-color: #1e293b;
+  color: #a5b4fc;
+}
+.edu-markdown pre {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  background-color: #0f172a;
+  color: #e2e8f0;
+  padding: 0.95rem 1.05rem;
+  border-radius: 0.625rem;
+  overflow-x: auto;
+  margin: 0.85rem 0;
+  border: 1px solid #1e293b;
+}
+.edu-markdown pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font-size: inherit;
+}
+.edu-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.85rem 0;
+  font-size: 0.875rem;
+  display: block;
+  overflow-x: auto;
+}
+.edu-markdown th,
+.edu-markdown td {
+  border: 1px solid #e2e8f0;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+}
+.dark .edu-markdown th,
+.dark .edu-markdown td {
+  border-color: #334155;
+}
+.edu-markdown th {
+  background-color: #f8fafc;
+  font-weight: 600;
+}
+.dark .edu-markdown th {
+  background-color: #1e293b;
+  color: #f1f5f9;
+}
+.edu-markdown blockquote {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin: 0.8rem 0;
+  color: #334155;
+}
+.dark .edu-markdown blockquote {
+  border-color: #334155;
+  background: #1e293b;
+  color: #cbd5e1;
+}
+.edu-markdown .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.5rem 0;
+  margin: 0.75rem 0;
+}
+.dark .edu-markdown .katex {
+  color: #f1f5f9;
+}
+
+/* Syntax highlighting colors for dark fenced code blocks (highlight.js) */
+.hljs-comment,
+.hljs-quote { color: #94a3b8; font-style: italic; }
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-type { color: #c4b5fd; font-weight: 500; }
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp { color: #86efac; }
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class { color: #93c5fd; }
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-meta { color: #fdba74; }
+.hljs-built_in,
+.hljs-attribute,
+.hljs-params { color: #67e8f9; }
+.hljs-variable,
+.hljs-template-variable { color: #fde68a; }
+.hljs-addition { color: #86efac; background: rgba(22, 101, 52, 0.25); }
+.hljs-deletion { color: #fca5a5; background: rgba(153, 27, 27, 0.25); }
